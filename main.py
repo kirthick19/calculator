@@ -142,18 +142,19 @@ def preprocess(expr: str) -> str:
 
 # ----------------------------- Calculator App ------------------------------- #
 
-BG = "#0f1419"
-PANEL = "#1a2027"
-DISPLAY_BG = "#0a0e12"
-TEXT = "#e6edf3"
-SUBTLE = "#7d8590"
-BTN_NUM = "#2a3138"
-BTN_OP = "#3a4148"
-BTN_FUNC = "#4a5158"
-BTN_EQ = "#f0883e"
-BTN_EQ_HOVER = "#ff9d52"
-BTN_MEM = "#5a3e8a"
-BTN_DEL = "#8b3a3a"
+BG = "#000000"
+PANEL = "#1c1c1e"
+DISPLAY_BG = "#000000"
+TEXT = "#ffffff"
+SUBTLE = "#86868b"
+BTN_NUM = "#333333"
+BTN_OP = "#ff9500"
+BTN_FUNC = "#a5a5a5"
+BTN_EQ = "#ff9500"
+BTN_EQ_HOVER = "#ffb04d"
+BTN_MEM = "#5e5ce6"
+BTN_DEL = "#a5a5a5"
+DARK_TEXT = "#000000"
 
 
 class Calculator(tk.Tk):
@@ -229,9 +230,9 @@ class Calculator(tk.Tk):
             text="Simple",
             font=self.font_label,
             bg=BTN_EQ,
-            fg="#1a1a1a",
+            fg=self._fg_for(BTN_EQ),
             activebackground=BTN_EQ_HOVER,
-            activeforeground="#1a1a1a",
+            activeforeground=self._fg_for(BTN_EQ),
             borderwidth=0,
             relief="flat",
             cursor="hand2",
@@ -245,9 +246,9 @@ class Calculator(tk.Tk):
             text="Scientific",
             font=self.font_label,
             bg=BTN_OP,
-            fg=TEXT,
+            fg=self._fg_for(BTN_OP),
             activebackground=self._lighten(BTN_OP),
-            activeforeground=TEXT,
+            activeforeground=self._fg_for(BTN_OP),
             borderwidth=0,
             relief="flat",
             cursor="hand2",
@@ -406,11 +407,11 @@ class Calculator(tk.Tk):
         self.mode = mode
         # update toggle visuals
         if mode == "simple":
-            self._simple_btn.config(bg=BTN_EQ, fg="#1a1a1a", activebackground=BTN_EQ_HOVER)
-            self._sci_btn.config(bg=BTN_OP, fg=TEXT, activebackground=self._lighten(BTN_OP))
+            self._simple_btn.config(bg=BTN_EQ, fg=self._fg_for(BTN_EQ), activebackground=BTN_EQ_HOVER)
+            self._sci_btn.config(bg=BTN_OP, fg=self._fg_for(BTN_OP), activebackground=self._lighten(BTN_OP))
         else:
-            self._sci_btn.config(bg=BTN_EQ, fg="#1a1a1a", activebackground=BTN_EQ_HOVER)
-            self._simple_btn.config(bg=BTN_OP, fg=TEXT, activebackground=self._lighten(BTN_OP))
+            self._sci_btn.config(bg=BTN_EQ, fg=self._fg_for(BTN_EQ), activebackground=BTN_EQ_HOVER)
+            self._simple_btn.config(bg=BTN_OP, fg=self._fg_for(BTN_OP), activebackground=self._lighten(BTN_OP))
         self._apply_window_size()
         self._build_grid()
 
@@ -467,15 +468,16 @@ class Calculator(tk.Tk):
         hover = {
             BTN_EQ: BTN_EQ_HOVER,
         }.get(color, self._lighten(color))
+        fg = self._fg_for(color)
 
         btn = tk.Button(
             parent,
             text=label,
             font=self.font_button,
             bg=color,
-            fg=TEXT if color != BTN_EQ else "#1a1a1a",
+            fg=fg,
             activebackground=hover,
-            activeforeground=TEXT if color != BTN_EQ else "#1a1a1a",
+            activeforeground=fg,
             borderwidth=0,
             relief="flat",
             cursor="hand2",
@@ -493,6 +495,17 @@ class Calculator(tk.Tk):
         g = min(255, int(g + (255 - g) * amount))
         b = min(255, int(b + (255 - b) * amount))
         return f"#{r:02x}{g:02x}{b:02x}"
+
+    @staticmethod
+    def _fg_for(bg_hex: str) -> str:
+        h = bg_hex.lstrip("#")
+        r, g, b = (int(h[i : i + 2], 16) for i in (0, 2, 4))
+        luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+        mx, mn = max(r, g, b), min(r, g, b)
+        saturation = (mx - mn) / mx if mx > 0 else 0
+        if saturation > 0.5 and luminance < 0.8:
+            return TEXT
+        return DARK_TEXT if luminance > 0.6 else TEXT
 
     # -- input handling ------------------------------------------------------ #
     def _bind_keys(self) -> None:
