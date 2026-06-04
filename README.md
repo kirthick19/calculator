@@ -41,14 +41,35 @@ python3 main.py
 
 ```
 .
-├── main.py     # Calculator app (UI + safe evaluator)
-└── README.md
+├── main.py                     # entry point
+├── README.md
+└── calculator/
+    ├── __init__.py             # public API (lazy-loads Calculator)
+    ├── evaluator.py            # pure: CalcError, evaluate, preprocess, format_result
+    ├── theme.py                # Theme dataclass + presets (iOS / Catppuccin / Nord)
+    ├── state.py                # ExpressionBuffer, Memory, History (UI-agnostic)
+    ├── layouts.py              # ButtonSpec, Role, simple_layout, scientific_layout
+    └── app.py                  # Calculator(tk.Tk) — wires state + theme + layout
 ```
+
+### Module responsibilities
+
+- **`evaluator`** — Pure math. No Tkinter dependency; safe to import in tests or
+  scripts. `evaluate_expression(s)` is the one-stop high-level helper.
+- **`theme`** — Color palette as a frozen dataclass. Add a new theme by
+  instantiating `Theme(...)` and registering it in `THEMES`.
+- **`state`** — Models for the current expression, memory register, and history
+  list. Each notifies an `on_change` callback so the UI can subscribe.
+- **`layouts`** — Data-driven button grids. Add a new mode by writing one
+  factory function returning `list[list[ButtonSpec]]` and registering it in
+  `LAYOUTS`.
+- **`app`** — Thin Tk orchestrator: builds widgets, routes input, observes
+  state models.
 
 ## How It Works
 
-Expressions typed in the UI use display-friendly symbols (`×`, `÷`, `−`, `π`, `²`).
-The `preprocess()` function converts them to standard Python operators, then
-`evaluate()` parses the result with `ast.parse(..., mode="eval")` and walks the
-AST, allowing only a whitelist of binary/unary operators and math functions.
-This means user input can never execute arbitrary Python.
+Expressions typed in the UI use display-friendly symbols (`×`, `÷`, `−`, `π`,
+`²`). `preprocess()` converts them to standard Python operators, then
+`evaluate()` parses the result with `ast.parse(..., mode="eval")` and walks
+the AST, allowing only a whitelist of binary/unary operators and math
+functions. This means user input can never execute arbitrary Python.
